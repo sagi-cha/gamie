@@ -27,6 +27,7 @@ Image: `ghcr.io/sagi-cha/gamie:latest` (published by CI on every push to
 | `Locale` | Epic locale for the promotions payload; default `en-US` |
 | `Store Emojis` | application emoji IDs (`epic`/`steam`) shown on claim buttons; omit for plain buttons |
 | `Wayback Price Fallback` | if `true`, vaulted offers with no price get a best-effort USD list price from the Wayback Machine (slow, USD-only); default `false` |
+| `Steam Poll` / `Steam Locale` | poll Steam featured categories for 100%-off titles (usually empty; SteamDB feed stays primary). Locale e.g. `pl`/`en` |
 
 No `config.json` in the image — it is mounted at runtime.
 
