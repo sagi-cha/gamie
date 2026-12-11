@@ -5,5 +5,11 @@
   "Admin": "123456789012345678",
   "SteamDB Feed": "123456789012345678",
   "Title Game": "Game",
-  "Title DLC": "DLC"
+  "Title DLC": "DLC",
+  "Country": "PL",
+  "Locale": "en-US",
+  "Store Emojis": {
+    "epic": "YOUR_EPIC_APPLICATION_EMOJI_ID",
+    "steam": "YOUR_STEAM_APPLICATION_EMOJI_ID"
+  }
 }

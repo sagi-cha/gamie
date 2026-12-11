@@ -14,34 +14,57 @@ client = commands.Bot(command_prefix=f'gamie!', intents=intents)
 with open('config.json', 'r', encoding='utf-8') as f:
     config = json.load(f)
 
+
+def _store_emoji(store):
+    """Application emoji for a store button, from config (ids are per-bot-app)."""
+    ids = config.get('Store Emojis') or {}
+    emoji_id = ids.get(store)
+    if emoji_id:
+        return discord.PartialEmoji(name=store, id=int(emoji_id))
+    return None
+
+
 class container(discord.ui.Container):
-    def __init__(self, url, cover, ping, title, timestamp):
-        super().__init__() 
+    """Layout J/O: banner, optional ping, title + one-line subtext, claim button.
+
+    No accent colour/border, no thumbnail art. Missing fields (price, end
+    date, cover) are simply omitted so the post stays minimal.
+    """
+
+    def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None):
+        super().__init__()
 
         if cover:
             self.add_item(discord.ui.MediaGallery(
-                MediaGalleryItem(media=cover)
+                MediaGalleryItem(media=cover, description=title)
             ))
 
-        self.add_item(discord.ui.TextDisplay(f'<@&{ping}>'))
-        self.add_item(discord.ui.TextDisplay(f'{title}'))
+        if ping:
+            self.add_item(discord.ui.TextDisplay(f'<@&{ping}>'))
 
+        bits = []
+        if price:
+            bits.append(f'~~{price}~~ **FREE**')
+        else:
+            bits.append('**FREE**')
         if timestamp:
-            self.add_item(discord.ui.TextDisplay(f'Odbierz do: <t:{timestamp}:F>'))
+            bits.append(f'ends <t:{timestamp}:R>')
+        self.add_item(discord.ui.TextDisplay(f'## {title}\n-# ' + ' • '.join(bits)))
 
         self.add_item(discord.ui.ActionRow().add_item(
             discord.ui.Button(
                 label='Odbierz grę',
                 style=discord.ButtonStyle.link,
-                url=url
+                url=url,
+                emoji=_store_emoji(store),
             )
         ))
 
 
 class gameView(discord.ui.LayoutView):
-    def __init__(self, url, cover, ping, title, timestamp = None):
+    def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None):
         super().__init__()
-        self.add_item(container(url, cover, ping, title, timestamp))
+        self.add_item(container(url, cover, ping, title, timestamp, price, store))
 
 # ? Freebies task
 import asyncio
@@ -59,7 +82,7 @@ async def check(bypass = False):
     async with _check_running:
         print('checking')
         channel = client.get_channel(int(config["Channel"]))
-        free = await scraper.get_free()
+        free = await scraper.get_free(country=config.get('Country', 'PL'), locale=config.get('Locale', 'en-US'))
         posted = set()
         # Only the last 30 days count as "already posted": a game that was
         # free months ago may legitimately be free again, and scanning the
@@ -76,7 +99,12 @@ async def check(bypass = False):
             if key in posted:
                 continue
             posted.add(key)
-            view = gameView(game[1], game[2], config['Ping'], game[0], game[3] if len(game) > 3 else None)
+            view = gameView(
+                game[1], game[2], config['Ping'], game[0],
+                game[3] if len(game) > 3 else None,
+                game[4] if len(game) > 4 else None,
+                'epic',
+            )
             await channel.send(view=view)
         print('checked')
 
@@ -98,11 +126,15 @@ async def on_message(message):
 
     for embed in message.embeds:
         channel = client.get_channel(int(config["Channel"]))
-        unixTime = int(embed.timestamp.timestamp())
-        if '(Game)' in embed.description:
-            view = gameView(embed.url, embed.thumbnail.url, config['Ping'], config['Title Game'], unixTime)
+        unixTime = int(embed.timestamp.timestamp()) if embed.timestamp else None
+        if embed.description and '(Game)' in embed.description:
+            title = embed.title or config['Title Game']
         else:
-            view = gameView(embed.url, embed.thumbnail.url, config['Ping'], config['Title DLC'], unixTime)
+            title = embed.title or config['Title DLC']
+        cover = None
+        if embed.thumbnail and embed.thumbnail.url:
+            cover = embed.thumbnail.url
+        view = gameView(embed.url, cover, config['Ping'], title, unixTime, None, 'steam')
         await channel.send(view=view)
 
 @client.tree.command(name='resend')
@@ -138,9 +170,13 @@ async def parse_authors(interaction):
             else:
                 unixTime = None
             if '(Game)' in embed.description:
-                view = gameView(embed.url, embed.thumbnail.url, config['Ping'], config['Title Game'], unixTime)
+                title = embed.title or config['Title Game']
             else:
-                view = gameView(embed.url, embed.thumbnail.url, config['Ping'], config['Title DLC'], unixTime)
+                title = embed.title or config['Title DLC']
+            cover = None
+            if embed.thumbnail and embed.thumbnail.url:
+                cover = embed.thumbnail.url
+            view = gameView(embed.url, cover, config['Ping'], title, unixTime, None, 'steam')
             await channel.send(view=view)
 
 @client.tree.command(name='status')
@@ -154,4 +190,5 @@ async def on_ready():
         # loop() runs the body immediately on start(); do not also call it.
         check.start()
 
-client.run(config['Token'])
+if __name__ == '__main__':
+    client.run(config['Token'])

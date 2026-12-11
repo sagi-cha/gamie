@@ -23,6 +23,9 @@ Image: `ghcr.io/sagi-cha/gamie:latest` (published by CI on every push to
 | `Admin` | user ID allowed to use `/resend` |
 | `SteamDB Feed` | channel ID where SteamDB posts `#free-promotions` |
 | `Title Game` / `Title DLC` | fallback labels for SteamDB posts (Epic posts show the real game title) |
+| `Country` | Epic store country for prices (e.g. `PL` → PLN, `US` → USD, `DE` → EUR); default `PL` |
+| `Locale` | Epic locale for the promotions payload; default `en-US` |
+| `Store Emojis` | application emoji IDs (`epic`/`steam`) shown on claim buttons; omit for plain buttons |
 
 No `config.json` in the image — it is mounted at runtime.
 
@@ -33,7 +36,10 @@ Christmas mystery games are vaulted offers (no such card, price 0/0), so
 they were missed. `epic.py` now reads Epic's public
 `freeGamesPromotions` JSON and takes every offer with an active 100%-off
 window (`discountPercentage == 0`) — weekly games and mystery games alike.
-Upcoming windows are ignored until they start.
+Upcoming windows are ignored until they start. Vaulted mystery offers
+report price 0/0 in every region, so they show just **FREE** with no
+strikethrough price; weekly free games show the localized pre-discount
+price for `Country` (e.g. `PLN 69.00` for `PL`).
 
 ## Local dev
 

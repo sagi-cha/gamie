@@ -7,6 +7,10 @@ were silently missed. The ``freeGamesPromotions`` JSON Epic itself serves
 marks every currently-free offer with a 100% promotion
 (``discountPercentage == 0``) and every upcoming one under
 ``upcomingPromotionalOffers`` -- including the mystery games.
+
+Prices are region-localized by Epic: pass ``country="PL"`` for PLN,
+``"US"`` for USD, ``"DE"`` for EUR, etc. Vaulted/mystery offers report
+0/0 in every region, so their price comes back as ``None``.
 """
 
 from __future__ import annotations
@@ -15,11 +19,17 @@ import datetime as dt
 import html as _html
 from urllib.parse import quote
 
-PROMOTIONS_URL = (
-    "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
-    "?locale=en-US&country=PL&allowCountries=PL"
-)
+PROMOTIONS_HOST = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
 STORE_BASE = "https://store.epicgames.com/en-US/p"
+
+
+def promotions_url(country: str = "PL", locale: str = "en-US") -> str:
+    country = (country or "PL").upper()
+    return f"{PROMOTIONS_HOST}?locale={locale}&country={country}&allowCountries={country}"
+
+
+# Backwards-compatible default (PL).
+PROMOTIONS_URL = promotions_url("PL")
 
 
 def _ts(value: str | None) -> int | None:
@@ -57,6 +67,21 @@ def _slug(el: dict) -> str | None:
     return None
 
 
+def _price(el: dict) -> str | None:
+    """Formatted pre-discount price (e.g. "PLN 69.00"), or None if unknown/free."""
+    total = (el.get("price") or {}).get("totalPrice") or {}
+    original = total.get("originalPrice") or 0
+    if not original:
+        return None
+    fmt = (total.get("fmtPrice") or {}).get("originalPrice")
+    if fmt:
+        currency = total.get("currencyCode") or ""
+        return f"{fmt} {currency}".strip()
+    decimals = (total.get("currencyInfo") or {}).get("decimals", 2)
+    currency = total.get("currencyCode") or ""
+    return f"{original / (10 ** decimals):.2f} {currency}".strip() or None
+
+
 def _image(el: dict) -> str | None:
     images = el.get("keyImages") or []
     for wanted in ("DieselStoreFrontWide", "OfferImageWide", "Thumbnail"):
@@ -67,12 +92,12 @@ def _image(el: dict) -> str | None:
 
 
 def extract_free_games(payload: dict, *, now: int | None = None) -> list[list]:
-    """Return ``[title, url, image, end_ts_or_None]`` for offers free *now*.
+    """Return ``[title, url, image, end_ts_or_None, price_or_None]`` for offers free *now*.
 
     An offer counts as free now when it has a 100%-off window that has
     started and not yet ended. Permanently-free games (price 0/0, no
-    promotion window) and 100%-off does not apply (``discountPercentage``
-    is the price *remaining*, 0 == free).
+    promotion window) are excluded; ``discountPercentage`` is the price
+    *remaining*, so 0 == free.
     """
     if now is None:
         now = int(dt.datetime.now(dt.timezone.utc).timestamp())
@@ -93,13 +118,13 @@ def extract_free_games(payload: dict, *, now: int | None = None) -> list[list]:
                 continue  # upcoming (e.g. next mystery game) -- not free yet
             if end is not None and end <= now:
                 continue  # already expired
-            free.append([title, f"{STORE_BASE}/{quote(slug)}", _image(el), end])
+            free.append([title, f"{STORE_BASE}/{quote(slug)}", _image(el), end, _price(el)])
             break
     return free
 
 
-async def fetch_free_games(now: int | None = None) -> list[list]:
-    """Fetch freeGamesPromotions and return extract_free_games() for it."""
+async def fetch_free_games(now: int | None = None, country: str = "PL", locale: str = "en-US") -> list[list]:
+    """Fetch freeGamesPromotions for a country and return extract_free_games() for it."""
     import httpx  # deferred: parsing/tests stay stdlib-only
 
     headers = {
@@ -110,6 +135,6 @@ async def fetch_free_games(now: int | None = None) -> list[list]:
         "Accept": "application/json",
     }
     async with httpx.AsyncClient(timeout=30, headers=headers) as client:
-        resp = await client.get(PROMOTIONS_URL)
+        resp = await client.get(promotions_url(country, locale))
         resp.raise_for_status()
         return extract_free_games(resp.json(), now=now)

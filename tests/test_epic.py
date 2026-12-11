@@ -4,7 +4,7 @@ import epic
 
 
 def el(title="Skull and Bones Deluxe Edition", slug="skull-and-bones--deluxe-edition",
-       active=None, upcoming=None, mappings=None, url_slug=None, images=None):
+       active=None, upcoming=None, mappings=None, url_slug=None, images=None, price=None):
     def group(windows):
         return [{"promotionalOffers": [
             {"startDate": s, "endDate": e,
@@ -20,7 +20,7 @@ def el(title="Skull and Bones Deluxe Edition", slug="skull-and-bones--deluxe-edi
                       [{"pageSlug": slug, "pageType": "productHome"}]},
         "offerMappings": [],
         "keyImages": images or [{"type": "DieselStoreFrontWide", "url": "https://cdn.example/wide.jpg"}],
-        "price": {"totalPrice": {"originalPrice": 0, "discountPrice": 0}},
+        "price": price if price is not None else {"totalPrice": {"originalPrice": 0, "discountPrice": 0}},
         "promotions": {"promotionalOffers": group(active),
                        "upcomingPromotionalOffers": group(upcoming)},
     }
@@ -70,6 +70,24 @@ class ExtractFreeGames(unittest.TestCase):
         free = epic.extract_free_games(payload(e), now=NOW)
         self.assertEqual(free[0][1], "https://store.epicgames.com/en-US/p/thems-fightin-herds")
         self.assertEqual(free[0][2], "https://cdn.example/thumb.jpg")
+
+    def test_price_localized_and_vaulted_none(self):
+        def priced(fmt, code, orig):
+            return {"totalPrice": {"originalPrice": orig, "discountPrice": 0,
+                    "currencyCode": code, "currencyInfo": {"decimals": 2},
+                    "fmtPrice": {"originalPrice": fmt, "discountPrice": "0"}}}
+        win = [("2026-12-10T16:00:00.000Z", "2026-12-17T16:00:00.000Z")]
+        pl = epic.extract_free_games(payload(el(active=win, price=priced("PLN\u00a069.00", "PLN", 6900))), now=NOW)
+        us = epic.extract_free_games(payload(el(active=win, price=priced("$19.99", "USD", 1999))), now=NOW)
+        vaulted = epic.extract_free_games(payload(el(active=win)), now=NOW)
+        self.assertEqual(pl[0][4], "PLN\u00a069.00 PLN")
+        self.assertEqual(us[0][4], "$19.99 USD")
+        self.assertIsNone(vaulted[0][4])
+
+    def test_promotions_url_country(self):
+        self.assertIn("country=PL&allowCountries=PL", epic.promotions_url("PL"))
+        self.assertIn("country=US&allowCountries=US", epic.promotions_url("US"))
+        self.assertIn("country=DE&allowCountries=DE", epic.promotions_url("de"))
 
     def test_empty_payload(self):
         self.assertEqual(epic.extract_free_games({}, now=NOW), [])
