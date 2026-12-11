@@ -61,7 +61,11 @@ async def check(bypass = False):
         channel = client.get_channel(int(config["Channel"]))
         free = await scraper.get_free()
         posted = set()
-        async for msg in channel.history(limit=None):
+        # Only the last 30 days count as "already posted": a game that was
+        # free months ago may legitimately be free again, and scanning the
+        # channel's entire history every 4h gets slower forever.
+        since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)
+        async for msg in channel.history(limit=None, after=since):
             for component in _iter_components(msg.components):
                 url = getattr(component, 'url', None)
                 if url:
