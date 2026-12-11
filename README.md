@@ -28,6 +28,7 @@ Image: `ghcr.io/sagi-cha/gamie:latest` (published by CI on every push to
 | `Store Emojis` | application emoji IDs (`epic`/`steam`) shown on claim buttons; omit for plain buttons |
 | `Wayback Price Fallback` | if `true`, vaulted offers with no price get a best-effort USD list price from the Wayback Machine (slow, USD-only); default `false` |
 | `Steam Poll` / `Steam Locale` | poll Steam featured categories for 100%-off titles (usually empty; SteamDB feed stays primary). Locale e.g. `pl`/`en` |
+| `CheapShark Enrich` | if `true`, fill missing Epic prices (USD) and attach Steam-review ratings via CheapShark (free, keyless); default `false` |
 
 No `config.json` in the image — it is mounted at runtime.
 

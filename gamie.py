@@ -31,7 +31,7 @@ class container(discord.ui.Container):
     date, cover) are simply omitted so the post stays minimal.
     """
 
-    def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None):
+    def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None, rating=None):
         super().__init__()
 
         if cover:
@@ -39,14 +39,16 @@ class container(discord.ui.Container):
                 MediaGalleryItem(media=cover, description=title)
             ))
 
-        if ping:
-            self.add_item(discord.ui.TextDisplay(f'<@&{ping}>'))
-
+        # Ping rides in the subtext line (no separate line, no clutter).
         bits = []
+        if ping:
+            bits.append(f'<@&{ping}>')
         if price:
             bits.append(f'~~{price}~~ **FREE**')
         else:
             bits.append('**FREE**')
+        if rating:
+            bits.append(rating)
         if timestamp:
             bits.append(f'ends <t:{timestamp}:R>')
         self.add_item(discord.ui.TextDisplay(f'## {title}\n-# ' + ' • '.join(bits)))
@@ -62,9 +64,9 @@ class container(discord.ui.Container):
 
 
 class gameView(discord.ui.LayoutView):
-    def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None):
+    def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None, rating=None):
         super().__init__()
-        self.add_item(container(url, cover, ping, title, timestamp, price, store))
+        self.add_item(container(url, cover, ping, title, timestamp, price, store, rating))
 
 # ? Freebies task
 import asyncio
@@ -88,6 +90,7 @@ async def check(bypass = False):
             wayback_fallback=bool(config.get('Wayback Price Fallback', False)),
             steam_poll=bool(config.get('Steam Poll', True)),
             steam_locale=config.get('Steam Locale', 'pl'),
+            cheapshark_enrich=bool(config.get('CheapShark Enrich', False)),
         )
         posted = set()
         # Only the last 30 days count as "already posted": a game that was
@@ -110,6 +113,7 @@ async def check(bypass = False):
                 game[3] if len(game) > 3 else None,
                 game[4] if len(game) > 4 else None,
                 game[5] if len(game) > 5 else 'epic',
+                game[6] if len(game) > 6 else None,
             )
             await channel.send(view=view)
         print('checked')

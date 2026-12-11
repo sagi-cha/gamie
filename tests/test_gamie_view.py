@@ -38,15 +38,27 @@ class GameViewLayout(unittest.TestCase):
         self.assertEqual(comps[0]['type'], 17)
         self.assertIsNone(comps[0].get('accent_color'))  # no coloured border
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
-        self.assertIn('<@&222>', texts)
         title_text = [t for t in texts if t.startswith('## ')][0]
-        self.assertEqual(title_text, '## Some Game\n-# ~~PLN 69.00 PLN~~ **FREE** • ends <t:1797523200:R>')
+        self.assertEqual(title_text, '## Some Game\n-# <@&222> • ~~PLN 69.00 PLN~~ **FREE** • ends <t:1797523200:R>')
         buttons = [c for c in comps if c.get('type') == 2]
         self.assertEqual(len(buttons), 1)
         self.assertEqual(buttons[0]['label'], 'Odbierz grę')
         self.assertEqual(buttons[0]['emoji'], {'id': 111111111111111111, 'name': 'epic'})
         galleries = [c for c in comps if c.get('type') == 12]
         self.assertEqual(len(galleries), 1)  # full banner, no small thumbnail
+
+    def test_rating_in_subtext(self):
+        view = gamie.gameView(
+            'https://store.epicgames.com/en-US/p/x', None, '222', 'Rated Game',
+            1797523200, '$39.99', 'epic', '★ 67% Mixed',
+        )
+        comps = _flatten(view.to_components())
+        texts = [c.get('content', '') for c in comps if c.get('type') == 10]
+        title_text = [t for t in texts if t.startswith('## ')][0]
+        self.assertEqual(
+            title_text,
+            '## Rated Game\n-# <@&222> • ~~$39.99~~ **FREE** • ★ 67% Mixed • ends <t:1797523200:R>',
+        )
 
     def test_steam_layout_without_price(self):
         view = gamie.gameView(
@@ -56,7 +68,7 @@ class GameViewLayout(unittest.TestCase):
         comps = _flatten(view.to_components())
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
         title_text = [t for t in texts if t.startswith('## ')][0]
-        self.assertEqual(title_text, '## Steam Game\n-# **FREE** • ends <t:1797523200:R>')
+        self.assertEqual(title_text, '## Steam Game\n-# <@&222> • **FREE** • ends <t:1797523200:R>')
         buttons = [c for c in comps if c.get('type') == 2]
         self.assertEqual(buttons[0]['emoji'], {'id': 222222222222222222, 'name': 'steam'})
         self.assertFalse([c for c in comps if c.get('type') == 12])  # no cover -> no gallery

@@ -14,5 +14,6 @@
   },
   "Wayback Price Fallback": false,
   "Steam Poll": true,
-  "Steam Locale": "pl"
+  "Steam Locale": "pl",
+  "CheapShark Enrich": false
 }

@@ -6,7 +6,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY epic.py steam.py scraper.py gamie.py ./
+COPY epic.py steam.py cheapshark.py scraper.py gamie.py ./
 
 RUN useradd --create-home --uid 10001 gamie && chown -R gamie:gamie /app
 USER gamie
