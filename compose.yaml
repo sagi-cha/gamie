@@ -1,0 +1,9 @@
+services:
+  gamie:
+    image: ghcr.io/sagi-cha/gamie:latest
+    build: .
+    volumes:
+      - ./config.json:/app/config.json:ro
+    environment:
+      - TZ=Europe/Warsaw
+    restart: unless-stopped
