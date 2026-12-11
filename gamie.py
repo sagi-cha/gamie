@@ -44,25 +44,37 @@ class gameView(discord.ui.LayoutView):
         self.add_item(container(url, cover, ping, title, timestamp))
 
 # ? Freebies task
+import asyncio
+_check_running = asyncio.Lock()
+
 @tasks.loop(hours=4)
 async def check(bypass = False):
-    print('checking')
-    channel = client.get_channel(int(config["Channel"]))
-    free = await scraper.get_free()
-    for game in free:
-        print('GAME: ', game[1])
-        sent = False
+    # on_ready() used to both start() this loop and await check(True) directly,
+    # so the first pass ran twice concurrently: both copies scanned history
+    # before either posted, so neither saw the other's message and the game
+    # was sent twice. The lock makes overlapping passes harmless.
+    if _check_running.locked():
+        print('check already running, skipping')
+        return
+    async with _check_running:
+        print('checking')
+        channel = client.get_channel(int(config["Channel"]))
+        free = await scraper.get_free()
+        posted = set()
         async for msg in channel.history(limit=None):
-            if sent:
-                break
             for component in _iter_components(msg.components):
-                if hasattr(component, 'url') and component.url == game[1]:
-                    sent = True
-                    break
-        if not sent:
+                url = getattr(component, 'url', None)
+                if url:
+                    posted.add(url.rstrip('/'))
+        for game in free:
+            print('GAME: ', game[1])
+            key = game[1].rstrip('/')
+            if key in posted:
+                continue
+            posted.add(key)
             view = gameView(game[1], game[2], config['Ping'], game[0], game[3] if len(game) > 3 else None)
             await channel.send(view=view)
-    print('checked')
+        print('checked')
 
 def _iter_components(components):
     """Recursively yield all leaf components."""
@@ -134,7 +146,8 @@ async def test(interaction: discord.Interaction):
 @client.event
 async def on_ready():
     await client.tree.sync()
-    check.start()
-    await check(True)
+    if not check.is_running():
+        # loop() runs the body immediately on start(); do not also call it.
+        check.start()
 
 client.run(config['Token'])
