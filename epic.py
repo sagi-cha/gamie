@@ -82,6 +82,46 @@ def _price(el: dict) -> str | None:
     return f"{original / (10 ** decimals):.2f} {currency}".strip() or None
 
 
+def _wayback_price(slug: str) -> str | None:
+    """List price from an archived en-US product page, or None.
+
+    Vaulted/mystery offers report 0/0 in freeGamesPromotions, but their
+    store pages were archived while normally priced; the embedded
+    catalogOffer JSON carries the USD list price (e.g. "$49.99").
+    Best-effort only: caller decides whether to use it.
+    """
+    import re
+
+    import httpx
+
+    page = f"https://store.epicgames.com/en-US/p/{slug}"
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    with httpx.Client(timeout=30, headers=headers, follow_redirects=True) as client:
+        avail = client.get(f"https://archive.org/wayback/available?url={page}")
+        snap = avail.json().get("archived_snapshots", {}).get("closest") or {}
+        snap_url = snap.get("url")
+        if not snap_url:
+            return None
+        html = client.get(snap_url.replace("/web/", "/web/").replace("https://store", "https://store"), timeout=45).text
+        # snap_url is like http://web.archive.org/web/<ts>/https://store... ; raw form needs id_
+        m = re.search(r"/web/(\d+)/", snap_url)
+        if m:
+            raw = f"https://web.archive.org/web/{m.group(1)}id_/{page}"
+            html = client.get(raw, timeout=45).text
+        i = html.find('"catalogOffer"')
+        if i < 0:
+            return None
+        block = html[i:i + 12000]
+        pm = re.search(
+            r'"price":\{"totalPrice":\{"discountPrice":\d+,"originalPrice":(\d+).*?'
+            r'"fmtPrice":\{"originalPrice":"([^"]+)"',
+            block, re.S,
+        )
+        if pm and int(pm.group(1)) > 0:
+            return pm.group(2)
+        return None
+
+
 def _image(el: dict) -> str | None:
     images = el.get("keyImages") or []
     for wanted in ("DieselStoreFrontWide", "OfferImageWide", "Thumbnail"):
@@ -123,8 +163,13 @@ def extract_free_games(payload: dict, *, now: int | None = None) -> list[list]:
     return free
 
 
-async def fetch_free_games(now: int | None = None, country: str = "PL", locale: str = "en-US") -> list[list]:
-    """Fetch freeGamesPromotions for a country and return extract_free_games() for it."""
+async def fetch_free_games(now: int | None = None, country: str = "PL", locale: str = "en-US", wayback_fallback: bool = False) -> list[list]:
+    """Fetch freeGamesPromotions for a country and return extract_free_games() for it.
+
+    With ``wayback_fallback``, offers whose localized price is still
+    unknown (vaulted/mystery 0/0) get one best-effort Wayback lookup
+    for their USD list price. Off by default: slow and USD-only.
+    """
     import httpx  # deferred: parsing/tests stay stdlib-only
 
     headers = {
@@ -137,4 +182,15 @@ async def fetch_free_games(now: int | None = None, country: str = "PL", locale: 
     async with httpx.AsyncClient(timeout=30, headers=headers) as client:
         resp = await client.get(promotions_url(country, locale))
         resp.raise_for_status()
-        return extract_free_games(resp.json(), now=now)
+        free = extract_free_games(resp.json(), now=now)
+    if wayback_fallback:
+        import asyncio
+
+        for game in free:
+            if not game[4]:
+                slug = game[1].rsplit("/", 1)[-1]
+                try:
+                    game[4] = await asyncio.to_thread(_wayback_price, slug)
+                except Exception:
+                    game[4] = None
+    return free

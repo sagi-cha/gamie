@@ -11,5 +11,6 @@
   "Store Emojis": {
     "epic": "YOUR_EPIC_APPLICATION_EMOJI_ID",
     "steam": "YOUR_STEAM_APPLICATION_EMOJI_ID"
-  }
+  },
+  "Wayback Price Fallback": false
 }

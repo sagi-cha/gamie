@@ -26,6 +26,7 @@ Image: `ghcr.io/sagi-cha/gamie:latest` (published by CI on every push to
 | `Country` | Epic store country for prices (e.g. `PL` → PLN, `US` → USD, `DE` → EUR); default `PL` |
 | `Locale` | Epic locale for the promotions payload; default `en-US` |
 | `Store Emojis` | application emoji IDs (`epic`/`steam`) shown on claim buttons; omit for plain buttons |
+| `Wayback Price Fallback` | if `true`, vaulted offers with no price get a best-effort USD list price from the Wayback Machine (slow, USD-only); default `false` |
 
 No `config.json` in the image — it is mounted at runtime.
 

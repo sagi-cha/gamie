@@ -82,7 +82,7 @@ async def check(bypass = False):
     async with _check_running:
         print('checking')
         channel = client.get_channel(int(config["Channel"]))
-        free = await scraper.get_free(country=config.get('Country', 'PL'), locale=config.get('Locale', 'en-US'))
+        free = await scraper.get_free(country=config.get('Country', 'PL'), locale=config.get('Locale', 'en-US'), wayback_fallback=bool(config.get('Wayback Price Fallback', False)))
         posted = set()
         # Only the last 30 days count as "already posted": a game that was
         # free months ago may legitimately be free again, and scanning the
