@@ -10,7 +10,7 @@ with open(os.path.join(_TMP, 'config.json'), 'w', encoding='utf-8') as f:
         'Token': 'unused-in-tests', 'Channel': '1', 'Ping': '222', 'Admin': '3',
         'SteamDB Feed': '4', 'Title Game': 'Game', 'Title DLC': 'DLC',
         'Country': 'PL', 'Locale': 'en-US',
-        'Store Emojis': {'epic': '1581087211674411028', 'steam': '1581087217382858832'},
+        'Store Emojis': {'epic': '111111111111111111', 'steam': '222222222222222222'},
     }, f)
 os.chdir(_TMP)
 
@@ -44,7 +44,7 @@ class GameViewLayout(unittest.TestCase):
         buttons = [c for c in comps if c.get('type') == 2]
         self.assertEqual(len(buttons), 1)
         self.assertEqual(buttons[0]['label'], 'Odbierz grę')
-        self.assertEqual(buttons[0]['emoji'], {'id': 1581087211674411028, 'name': 'epic'})
+        self.assertEqual(buttons[0]['emoji'], {'id': 111111111111111111, 'name': 'epic'})
         galleries = [c for c in comps if c.get('type') == 12]
         self.assertEqual(len(galleries), 1)  # full banner, no small thumbnail
 
@@ -58,7 +58,7 @@ class GameViewLayout(unittest.TestCase):
         title_text = [t for t in texts if t.startswith('## ')][0]
         self.assertEqual(title_text, '## Steam Game\n-# **FREE** • ends <t:1797523200:R>')
         buttons = [c for c in comps if c.get('type') == 2]
-        self.assertEqual(buttons[0]['emoji'], {'id': 1581087217382858832, 'name': 'steam'})
+        self.assertEqual(buttons[0]['emoji'], {'id': 222222222222222222, 'name': 'steam'})
         self.assertFalse([c for c in comps if c.get('type') == 12])  # no cover -> no gallery
 
     def test_minimal_when_nothing_known(self):
