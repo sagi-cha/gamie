@@ -53,7 +53,7 @@ def _allowed_mentions(ping, guild_id=None):
     if ping == '@everyone' or ping == str(guild_id):
         return discord.AllowedMentions(everyone=True, roles=False, users=False, replied_user=False)
     role_id = ping.removeprefix('<@&').removesuffix('>')
-    return discord.AllowedMentions(everyone=False, roles=[int(role_id)], users=False, replied_user=False)
+    return discord.AllowedMentions(everyone=False, roles=[discord.Object(id=int(role_id))], users=False, replied_user=False)
 
 
 def _resolve_ping(ping, channel):
