@@ -16,7 +16,15 @@ CATEGORIES = ("specials", "top_sellers", "new_releases")
 
 
 def _money(cents: int, currency: str) -> str:
-    return f"{cents / 100:.2f} {currency}".strip()
+    value = cents / 100
+    code = (currency or "").upper()
+    if code == "PLN":
+        return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " zł"
+    if code == "EUR":
+        return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " €"
+    if code == "USD":
+        return f"${value:,.2f}"
+    return f"{value:,.2f} {code}".strip()
 
 
 def extract_free_games(payload: dict, country: str = "PL") -> list[list]:

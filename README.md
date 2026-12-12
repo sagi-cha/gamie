@@ -24,8 +24,8 @@ Image: `ghcr.io/sagi-cha/gamie:latest` (published by CI on every push to
 | `SteamDB Feed` | channel ID where SteamDB posts `#free-promotions` |
 | `Title Game` / `Title DLC` | fallback labels for SteamDB posts (Epic posts show the real game title) |
 | `Country` | Epic store country for prices (e.g. `PL` → PLN, `US` → USD, `DE` → EUR); default `PL` |
-| `Locale` | Epic locale for the promotions payload; default `en-US` |
-| `Store Emojis` | application emoji IDs (`epic`/`steam`) shown on claim buttons; omit for plain buttons |
+| `Locale` | Epic locale for the promotions payload; default `pl-PL` (Polish) |
+| `Store Emojis` | application emoji IDs (`epic`/`steam`/`star`) shown on claim/rating buttons; omit for plain buttons |
 | `Wayback Price Fallback` | if `true`, vaulted offers with no price get a best-effort USD list price from the Wayback Machine (slow, USD-only); default `false` |
 | `Steam Poll` / `Steam Locale` | poll Steam featured categories for 100%-off titles (usually empty; SteamDB feed stays primary). Locale e.g. `pl`/`en` |
 | `CheapShark Enrich` | if `true`, fill missing Epic prices (USD) and attach Steam-review ratings via CheapShark (free, keyless); default `false` |
@@ -40,9 +40,10 @@ they were missed. `epic.py` now reads Epic's public
 `freeGamesPromotions` JSON and takes every offer with an active 100%-off
 window (`discountPercentage == 0`) — weekly games and mystery games alike.
 Upcoming windows are ignored until they start. Vaulted mystery offers
-report price 0/0 in every region, so they show just **FREE** with no
+report price 0/0 in every region, so they show just **ZA DARMO** with no
 strikethrough price; weekly free games show the localized pre-discount
-price for `Country` (e.g. `PLN 69.00` for `PL`).
+price for `Country`, formatted natively (e.g. `69,00 zł` for `PL`).
+Posts are Polish by default (`ZA DARMO`, `kończy się …`, `Odbierz grę`).
 
 ## Local dev
 

@@ -21,7 +21,7 @@ def _with_store(games, store):
 
 
 def _enrich_epic(game):
-    """CheapShark: fill missing price (USD) and attach Steam rating."""
+    """CheapShark: fill missing price (zł) and attach Steam rating percent."""
     price, rating = cheapshark.epic_price_and_rating(game[0])
     if not game[4] and price:
         game[4] = price
@@ -39,7 +39,7 @@ def _enrich_steam(game):
     return game
 
 
-async def get_free(country: str = "PL", locale: str = "en-US", wayback_fallback: bool = False,
+async def get_free(country: str = "PL", locale: str = "pl-PL", wayback_fallback: bool = False,
                    steam_poll: bool = True, steam_locale: str = "pl", cheapshark_enrich: bool = False):
     """Epic free games for `country`, plus Steam 100%-off titles when enabled.
 

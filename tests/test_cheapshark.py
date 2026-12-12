@@ -19,7 +19,7 @@ class CheapSharkParsing(unittest.TestCase):
         with patch.object(cheapshark, '_fetch_deals', return_value=[deal('Game X', normal='19.99', pct='97', text='Overwhelmingly Positive')]):
             self.assertEqual(
                 cheapshark.epic_price_and_rating('Game X'),
-                ('$19.99', '★ 97% Overwhelmingly Positive'),
+                ('79,96 zł', '97%'),
             )
 
     def test_epic_zero_prices_dropped(self):
@@ -28,7 +28,7 @@ class CheapSharkParsing(unittest.TestCase):
 
     def test_steam_rating_appid_guard(self):
         with patch.object(cheapshark, '_fetch_deals', return_value=[deal('Ravenfield', pct='97', text='Overwhelmingly Positive', appid='636480')]):
-            self.assertEqual(cheapshark.steam_rating('Ravenfield', 636480), '★ 97% Overwhelmingly Positive')
+            self.assertEqual(cheapshark.steam_rating('Ravenfield', 636480), '97%')
             self.assertIsNone(cheapshark.steam_rating('Ravenfield', 1))
 
     def test_lookup_failure_is_none(self):

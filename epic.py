@@ -20,10 +20,10 @@ import html as _html
 from urllib.parse import quote
 
 PROMOTIONS_HOST = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions"
-STORE_BASE = "https://store.epicgames.com/en-US/p"
+STORE_BASE = "https://store.epicgames.com/pl-PL/p"
 
 
-def promotions_url(country: str = "PL", locale: str = "en-US") -> str:
+def promotions_url(country: str = "PL", locale: str = "pl-PL") -> str:
     country = (country or "PL").upper()
     return f"{PROMOTIONS_HOST}?locale={locale}&country={country}&allowCountries={country}"
 
@@ -67,19 +67,28 @@ def _slug(el: dict) -> str | None:
     return None
 
 
+def _format_price(amount_minor: int, currency: str, decimals: int = 2) -> str:
+    """Format minor units natively: PLN -> "69,00 zł", USD -> "$69.00", EUR -> "69,00 €"."""
+    value = amount_minor / (10 ** decimals) if decimals else float(amount_minor)
+    if currency.upper() == "PLN":
+        return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " zł"
+    if currency.upper() == "EUR":
+        return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " €"
+    if currency.upper() == "USD":
+        return f"${value:,.2f}"
+    symbol = {"GBP": "£"}.get(currency.upper(), currency.upper())
+    return f"{value:,.2f} {symbol}".strip()
+
+
 def _price(el: dict) -> str | None:
-    """Formatted pre-discount price (e.g. "PLN 69.00"), or None if unknown/free."""
+    """Formatted pre-discount price (e.g. "69,00 zł"), or None if unknown/free."""
     total = (el.get("price") or {}).get("totalPrice") or {}
     original = total.get("originalPrice") or 0
     if not original:
         return None
-    fmt = (total.get("fmtPrice") or {}).get("originalPrice")
-    if fmt:
-        currency = total.get("currencyCode") or ""
-        return f"{fmt} {currency}".strip()
     decimals = (total.get("currencyInfo") or {}).get("decimals", 2)
     currency = total.get("currencyCode") or ""
-    return f"{original / (10 ** decimals):.2f} {currency}".strip() or None
+    return _format_price(int(original), currency, int(decimals))
 
 
 def _wayback_price(slug: str) -> str | None:
@@ -94,7 +103,7 @@ def _wayback_price(slug: str) -> str | None:
 
     import httpx
 
-    page = f"https://store.epicgames.com/en-US/p/{slug}"
+    page = f"https://store.epicgames.com/pl-PL/p/{slug}"
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     with httpx.Client(timeout=30, headers=headers, follow_redirects=True) as client:
         avail = client.get(f"https://archive.org/wayback/available?url={page}")
@@ -163,7 +172,7 @@ def extract_free_games(payload: dict, *, now: int | None = None) -> list[list]:
     return free
 
 
-async def fetch_free_games(now: int | None = None, country: str = "PL", locale: str = "en-US", wayback_fallback: bool = False) -> list[list]:
+async def fetch_free_games(now: int | None = None, country: str = "PL", locale: str = "pl-PL", wayback_fallback: bool = False) -> list[list]:
     """Fetch freeGamesPromotions for a country and return extract_free_games() for it.
 
     With ``wayback_fallback``, offers whose localized price is still

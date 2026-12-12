@@ -9,8 +9,8 @@ with open(os.path.join(_TMP, 'config.json'), 'w', encoding='utf-8') as f:
     json.dump({
         'Token': 'unused-in-tests', 'Channel': '1', 'Ping': '222', 'Admin': '3',
         'SteamDB Feed': '4', 'Title Game': 'Game', 'Title DLC': 'DLC',
-        'Country': 'PL', 'Locale': 'en-US',
-        'Store Emojis': {'epic': '111111111111111111', 'steam': '222222222222222222'},
+        'Country': 'PL', 'Locale': 'pl-PL',
+        'Store Emojis': {'epic': '111111111111111111', 'steam': '222222222222222222', 'star': '333333333333333333'},
     }, f)
 os.chdir(_TMP)
 
@@ -30,16 +30,17 @@ def _flatten(components):
 class GameViewLayout(unittest.TestCase):
     def test_epic_layout_j_o(self):
         view = gamie.gameView(
-            'https://store.epicgames.com/en-US/p/x',
+            'https://store.epicgames.com/pl-PL/p/x',
             'https://cdn.example/wide.jpg', '222', 'Some Game',
-            1797523200, 'PLN 69.00 PLN', 'epic',
+            1797523200, '69,00 zł', 'epic',
         )
         comps = _flatten(view.to_components())
         self.assertEqual(comps[0]['type'], 17)
         self.assertIsNone(comps[0].get('accent_color'))  # no coloured border
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
         title_text = [t for t in texts if t.startswith('## ')][0]
-        self.assertEqual(title_text, '## Some Game\n-# <@&222> • ~~PLN 69.00 PLN~~ **FREE** • ends <t:1797523200:R>')
+        self.assertIn('<@&222>', texts)
+        self.assertEqual(title_text, '## Some Game\n-# ~~69,00 zł~~ **ZA DARMO** • kończy się <t:1797523200:R>')
         buttons = [c for c in comps if c.get('type') == 2]
         self.assertEqual(len(buttons), 1)
         self.assertEqual(buttons[0]['label'], 'Odbierz grę')
@@ -47,18 +48,27 @@ class GameViewLayout(unittest.TestCase):
         galleries = [c for c in comps if c.get('type') == 12]
         self.assertEqual(len(galleries), 1)  # full banner, no small thumbnail
 
-    def test_rating_in_subtext(self):
+    def test_rating_f1_accessory(self):
         view = gamie.gameView(
-            'https://store.epicgames.com/en-US/p/x', None, '222', 'Rated Game',
-            1797523200, '$39.99', 'epic', '★ 67% Mixed',
+            'https://store.epicgames.com/pl-PL/p/x', None, '222', 'Rated Game',
+            1797523200, '159,96 zł', 'epic', '67%',
         )
         comps = _flatten(view.to_components())
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
+        self.assertIn('<@&222>', texts)
         title_text = [t for t in texts if t.startswith('## ')][0]
         self.assertEqual(
             title_text,
-            '## Rated Game\n-# <@&222> • ~~$39.99~~ **FREE** • ★ 67% Mixed • ends <t:1797523200:R>',
+            '## Rated Game\n-# ~~159,96 zł~~ **ZA DARMO** • kończy się <t:1797523200:R>',
         )
+        self.assertNotIn('67%', title_text)  # percent lives on the button, not subtext
+        sections = [c for c in comps if c.get('type') == 9]
+        self.assertEqual(len(sections), 1)
+        accessory = sections[0]['accessory']
+        self.assertEqual(accessory['label'], '67%')
+        self.assertTrue(accessory['disabled'])
+        self.assertEqual(accessory['custom_id'], 'gamie-rating-static')
+        self.assertEqual(accessory['emoji'], {'id': 333333333333333333, 'name': 'star'})
 
     def test_steam_layout_without_price(self):
         view = gamie.gameView(
@@ -68,7 +78,8 @@ class GameViewLayout(unittest.TestCase):
         comps = _flatten(view.to_components())
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
         title_text = [t for t in texts if t.startswith('## ')][0]
-        self.assertEqual(title_text, '## Steam Game\n-# <@&222> • **FREE** • ends <t:1797523200:R>')
+        self.assertIn('<@&222>', texts)
+        self.assertEqual(title_text, '## Steam Game\n-# **ZA DARMO** • kończy się <t:1797523200:R>')
         buttons = [c for c in comps if c.get('type') == 2]
         self.assertEqual(buttons[0]['emoji'], {'id': 222222222222222222, 'name': 'steam'})
         self.assertFalse([c for c in comps if c.get('type') == 12])  # no cover -> no gallery
@@ -77,7 +88,7 @@ class GameViewLayout(unittest.TestCase):
         view = gamie.gameView('https://example.com/g', None, None, 'Bare', None, None, None)
         comps = _flatten(view.to_components())
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
-        self.assertEqual(texts, ['## Bare\n-# **FREE**'])
+        self.assertEqual(texts, ['## Bare\n-# **ZA DARMO**'])
         buttons = [c for c in comps if c.get('type') == 2]
         self.assertNotIn('emoji', buttons[0])
 

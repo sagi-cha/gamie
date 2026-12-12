@@ -40,7 +40,7 @@ class ExtractFreeGames(unittest.TestCase):
         free = epic.extract_free_games(p, now=NOW)
         self.assertEqual(len(free), 1)
         self.assertEqual(free[0][0], "Skull and Bones Deluxe Edition")
-        self.assertEqual(free[0][1], "https://store.epicgames.com/en-US/p/skull-and-bones--deluxe-edition")
+        self.assertEqual(free[0][1], "https://store.epicgames.com/pl-PL/p/skull-and-bones--deluxe-edition")
         self.assertEqual(free[0][2], "https://cdn.example/wide.jpg")
         self.assertEqual(free[0][3], 1797523200)  # 2026-12-17T16:00Z
 
@@ -68,7 +68,7 @@ class ExtractFreeGames(unittest.TestCase):
                active=[("2026-12-10T16:00:00.000Z", "2026-12-17T16:00:00.000Z")],
                images=[{"type": "Thumbnail", "url": "https://cdn.example/thumb.jpg"}])
         free = epic.extract_free_games(payload(e), now=NOW)
-        self.assertEqual(free[0][1], "https://store.epicgames.com/en-US/p/thems-fightin-herds")
+        self.assertEqual(free[0][1], "https://store.epicgames.com/pl-PL/p/thems-fightin-herds")
         self.assertEqual(free[0][2], "https://cdn.example/thumb.jpg")
 
     def test_price_localized_and_vaulted_none(self):
@@ -80,8 +80,8 @@ class ExtractFreeGames(unittest.TestCase):
         pl = epic.extract_free_games(payload(el(active=win, price=priced("PLN\u00a069.00", "PLN", 6900))), now=NOW)
         us = epic.extract_free_games(payload(el(active=win, price=priced("$19.99", "USD", 1999))), now=NOW)
         vaulted = epic.extract_free_games(payload(el(active=win)), now=NOW)
-        self.assertEqual(pl[0][4], "PLN\u00a069.00 PLN")
-        self.assertEqual(us[0][4], "$19.99 USD")
+        self.assertEqual(pl[0][4], "69,00 zł")
+        self.assertEqual(us[0][4], "$19.99")
         self.assertIsNone(vaulted[0][4])
 
     def test_promotions_url_country(self):

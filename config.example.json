@@ -7,10 +7,11 @@
   "Title Game": "Game",
   "Title DLC": "DLC",
   "Country": "PL",
-  "Locale": "en-US",
+  "Locale": "pl-PL",
   "Store Emojis": {
     "epic": "YOUR_EPIC_APPLICATION_EMOJI_ID",
-    "steam": "YOUR_STEAM_APPLICATION_EMOJI_ID"
+    "steam": "YOUR_STEAM_APPLICATION_EMOJI_ID",
+    "star": "YOUR_STAR_APPLICATION_EMOJI_ID"
   },
   "Wayback Price Fallback": false,
   "Steam Poll": true,

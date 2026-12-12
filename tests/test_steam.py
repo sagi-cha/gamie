@@ -20,13 +20,13 @@ class ExtractFreeSteamGames(unittest.TestCase):
         self.assertEqual(
             steam.extract_free_games(payload(item())),
             [['Free Now Game', 'https://store.steampowered.com/app/1/',
-              'https://x/l.jpg', 1797530400, '82.99 PLN']],
+              'https://x/l.jpg', 1797530400, '82,99 zł']],
         )
 
     def test_usd_price(self):
         free = steam.extract_free_games(
             payload(item(original=1799, currency='USD')), country='US')
-        self.assertEqual(free[0][4], '17.99 USD')
+        self.assertEqual(free[0][4], '$17.99')
 
     def test_discounted_not_free(self):
         self.assertEqual(steam.extract_free_games(payload(item(final=3319, percent=60))), [])

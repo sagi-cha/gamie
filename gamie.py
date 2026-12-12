@@ -15,20 +15,25 @@ with open('config.json', 'r', encoding='utf-8') as f:
     config = json.load(f)
 
 
-def _store_emoji(store):
-    """Application emoji for a store button, from config (ids are per-bot-app)."""
+def _app_emoji(key):
+    """Application emoji by config key ('Store Emojis'), or None if unset."""
     ids = config.get('Store Emojis') or {}
-    emoji_id = ids.get(store)
+    emoji_id = ids.get(key)
     if emoji_id:
-        return discord.PartialEmoji(name=store, id=int(emoji_id))
+        return discord.PartialEmoji(name=key, id=int(emoji_id))
     return None
 
 
-class container(discord.ui.Container):
-    """Layout J/O: banner, optional ping, title + one-line subtext, claim button.
+def _store_emoji(store):
+    """Application emoji for a store button, from config (ids are per-bot-app)."""
+    return _app_emoji(store)
 
-    No accent colour/border, no thumbnail art. Missing fields (price, end
-    date, cover) are simply omitted so the post stays minimal.
+
+class container(discord.ui.Container):
+    """F1 layout: banner, ping on its own line, title block with a disabled
+    rating button (star application emoji + percent) as the Section accessory
+    on the right, then the claim button. No accent colour/border, no
+    thumbnail art. Missing fields are omitted so posts stay minimal.
     """
 
     def __init__(self, url, cover, ping, title, timestamp=None, price=None, store=None, rating=None):
@@ -39,19 +44,29 @@ class container(discord.ui.Container):
                 MediaGalleryItem(media=cover, description=title)
             ))
 
-        # Ping rides in the subtext line (no separate line, no clutter).
-        bits = []
         if ping:
-            bits.append(f'<@&{ping}>')
+            self.add_item(discord.ui.TextDisplay(f'<@&{ping}>'))
+
+        bits = []
         if price:
-            bits.append(f'~~{price}~~ **FREE**')
+            bits.append(f'~~{price}~~ **ZA DARMO**')
         else:
-            bits.append('**FREE**')
-        if rating:
-            bits.append(rating)
+            bits.append('**ZA DARMO**')
         if timestamp:
-            bits.append(f'ends <t:{timestamp}:R>')
-        self.add_item(discord.ui.TextDisplay(f'## {title}\n-# ' + ' • '.join(bits)))
+            bits.append(f'kończy się <t:{timestamp}:R>')
+
+        title_block = discord.ui.TextDisplay(f'## {title}\n-# ' + ' • '.join(bits))
+        if rating:
+            rating_button = discord.ui.Button(
+                label=rating,
+                style=discord.ButtonStyle.secondary,
+                disabled=True,
+                custom_id='gamie-rating-static',
+                emoji=_app_emoji('star'),
+            )
+            self.add_item(discord.ui.Section(title_block, accessory=rating_button))
+        else:
+            self.add_item(title_block)
 
         self.add_item(discord.ui.ActionRow().add_item(
             discord.ui.Button(
@@ -86,7 +101,7 @@ async def check(bypass = False):
         channel = client.get_channel(int(config["Channel"]))
         free = await scraper.get_free(
             country=config.get('Country', 'PL'),
-            locale=config.get('Locale', 'en-US'),
+            locale=config.get('Locale', 'pl-PL'),
             wayback_fallback=bool(config.get('Wayback Price Fallback', False)),
             steam_poll=bool(config.get('Steam Poll', True)),
             steam_locale=config.get('Steam Locale', 'pl'),
@@ -138,9 +153,9 @@ async def on_message(message):
         channel = client.get_channel(int(config["Channel"]))
         unixTime = int(embed.timestamp.timestamp()) if embed.timestamp else None
         if embed.description and '(Game)' in embed.description:
-            title = embed.title or config['Title Game']
+            title = embed.title or config.get('Title Game') or 'Gra'
         else:
-            title = embed.title or config['Title DLC']
+            title = embed.title or config.get('Title DLC') or 'DLC'
         cover = None
         if embed.thumbnail and embed.thumbnail.url:
             cover = embed.thumbnail.url
@@ -150,15 +165,15 @@ async def on_message(message):
 @client.tree.command(name='resend')
 async def parse_authors(interaction):
     if str(interaction.user.id) != config['Admin']:
-        await interaction.response.send_message("You don't have permissions to do that.", ephemeral=True)
+        await interaction.response.send_message("Nie masz do tego uprawnień.", ephemeral=True)
         return
     
     channel = client.get_channel(int(config['SteamDB Feed']))
     if not channel:
-        await interaction.response.send_message('Channel not found', ephemeral=True)
+        await interaction.response.send_message('Nie znaleziono kanału', ephemeral=True)
         return
 
-    await interaction.response.send_message('Parsing messages...', ephemeral=True)
+    await interaction.response.send_message('Parsowanie wiadomości...', ephemeral=True)
 
     async for msg in channel.history(limit=None):
         if msg.author.name != 'SteamDB #free-promotions':
@@ -180,9 +195,9 @@ async def parse_authors(interaction):
             else:
                 unixTime = None
             if '(Game)' in embed.description:
-                title = embed.title or config['Title Game']
+                title = embed.title or config.get('Title Game') or 'Gra'
             else:
-                title = embed.title or config['Title DLC']
+                title = embed.title or config.get('Title DLC') or 'DLC'
             cover = None
             if embed.thumbnail and embed.thumbnail.url:
                 cover = embed.thumbnail.url
@@ -191,7 +206,7 @@ async def parse_authors(interaction):
 
 @client.tree.command(name='status')
 async def test(interaction: discord.Interaction):
-    await interaction.response.send_message("Gamie is working (probably).")
+    await interaction.response.send_message("Gamie działa (chyba).")
 
 @client.event
 async def on_ready():
