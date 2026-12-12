@@ -84,6 +84,24 @@ class GameViewLayout(unittest.TestCase):
         self.assertEqual(buttons[0]['emoji'], {'id': 222222222222222222, 'name': 'steam'})
         self.assertFalse([c for c in comps if c.get('type') == 12])  # no cover -> no gallery
 
+    def test_ping_everyone_rendering(self):
+        # guild-id ping == @everyone: must render literally, never @@everyone
+        self.assertEqual(gamie._ping_text('1393611049411805264', 1393611049411805264), '@everyone')
+        self.assertEqual(gamie._ping_text('@everyone', 1393611049411805264), '@everyone')
+        self.assertEqual(gamie._ping_text('222', 1393611049411805264), '<@&222>')
+        self.assertEqual(gamie._ping_text('<@&222>', 1393611049411805264), '<@&222>')
+        self.assertIsNone(gamie._ping_text(None, 1393611049411805264))
+        everyone = gamie._allowed_mentions('@everyone', 1393611049411805264)
+        self.assertTrue(everyone.everyone)
+        role = gamie._allowed_mentions('222', 1393611049411805264)
+        self.assertFalse(role.everyone)
+
+        # view built with pre-resolved @everyone shows it exactly once, no <@&...>
+        view = gamie.gameView('https://example.com/g', None, '@everyone', 'Pingy', None, None, None)
+        texts = [c.get('content', '') for c in _flatten(view.to_components()) if c.get('type') == 10]
+        self.assertIn('@everyone', texts)
+        self.assertFalse(any('<@&' in x for x in texts))
+
     def test_minimal_when_nothing_known(self):
         view = gamie.gameView('https://example.com/g', None, None, 'Bare', None, None, None)
         comps = _flatten(view.to_components())

@@ -29,6 +29,39 @@ def _store_emoji(store):
     return _app_emoji(store)
 
 
+def _ping_text(ping, guild_id=None):
+    """Text for the ping line. A guild-id ping means @everyone: render it
+    literally (@everyone), never as <@&guild_id> -- Discord renders the
+    latter as @@everyone because the @everyone role name starts with @."""
+    if not ping:
+        return None
+    ping = str(ping).strip()
+    if ping == '@everyone':
+        return '@everyone'
+    if guild_id is not None and ping == str(guild_id):
+        return '@everyone'
+    if ping.startswith('<@&') and ping.endswith('>'):
+        return ping
+    return f'<@&{ping}>'
+
+
+def _allowed_mentions(ping, guild_id=None):
+    """AllowedMentions for a send: let the configured ping through, nothing else."""
+    if not ping:
+        return discord.AllowedMentions.none()
+    ping = str(ping).strip()
+    if ping == '@everyone' or ping == str(guild_id):
+        return discord.AllowedMentions(everyone=True, roles=False, users=False, replied_user=False)
+    role_id = ping.removeprefix('<@&').removesuffix('>')
+    return discord.AllowedMentions(everyone=False, roles=[int(role_id)], users=False, replied_user=False)
+
+
+def _resolve_ping(ping, channel):
+    """(ping_text, allowed_mentions) resolving @everyone against the target channel's guild."""
+    guild_id = getattr(getattr(channel, 'guild', None), 'id', None)
+    return _ping_text(ping, guild_id), _allowed_mentions(ping, guild_id)
+
+
 class container(discord.ui.Container):
     """F1 layout: banner, ping on its own line, title block with a disabled
     rating button (star application emoji + percent) as the Section accessory
@@ -45,7 +78,10 @@ class container(discord.ui.Container):
             ))
 
         if ping:
-            self.add_item(discord.ui.TextDisplay(f'<@&{ping}>'))
+            # ping may be pre-rendered ('@everyone' / '<@&id>' via _resolve_ping)
+            # or a bare role id; @everyone stays literal, never <@&guild_id>.
+            ping_text = ping if str(ping).startswith(('@', '<@&')) else f'<@&{ping}>'
+            self.add_item(discord.ui.TextDisplay(ping_text))
 
         bits = []
         if price:
@@ -123,14 +159,15 @@ async def check(bypass = False):
             if key in posted:
                 continue
             posted.add(key)
+            ping_text, mentions = _resolve_ping(config['Ping'], channel)
             view = gameView(
-                game[1], game[2], config['Ping'], game[0],
+                game[1], game[2], ping_text, game[0],
                 game[3] if len(game) > 3 else None,
                 game[4] if len(game) > 4 else None,
                 game[5] if len(game) > 5 else 'epic',
                 game[6] if len(game) > 6 else None,
             )
-            await channel.send(view=view)
+            await channel.send(view=view, allowed_mentions=mentions)
         print('checked')
 
 def _iter_components(components):
@@ -159,8 +196,9 @@ async def on_message(message):
         cover = None
         if embed.thumbnail and embed.thumbnail.url:
             cover = embed.thumbnail.url
-        view = gameView(embed.url, cover, config['Ping'], title, unixTime, None, 'steam')
-        await channel.send(view=view)
+        ping_text, mentions = _resolve_ping(config['Ping'], channel)
+        view = gameView(embed.url, cover, ping_text, title, unixTime, None, 'steam')
+        await channel.send(view=view, allowed_mentions=mentions)
 
 @client.tree.command(name='resend')
 async def parse_authors(interaction):
@@ -201,8 +239,9 @@ async def parse_authors(interaction):
             cover = None
             if embed.thumbnail and embed.thumbnail.url:
                 cover = embed.thumbnail.url
-            view = gameView(embed.url, cover, config['Ping'], title, unixTime, None, 'steam')
-            await channel.send(view=view)
+            ping_text, mentions = _resolve_ping(config['Ping'], channel)
+            view = gameView(embed.url, cover, ping_text, title, unixTime, None, 'steam')
+            await channel.send(view=view, allowed_mentions=mentions)
 
 @client.tree.command(name='status')
 async def test(interaction: discord.Interaction):
