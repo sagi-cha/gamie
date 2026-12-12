@@ -33,6 +33,7 @@ class GameViewLayout(unittest.TestCase):
             'https://store.epicgames.com/pl-PL/p/x',
             'https://cdn.example/wide.jpg', '222', 'Some Game',
             1797523200, '69,00 zł', 'epic',
+            store_emoji=gamie.discord.PartialEmoji(name='epic', id=111111111111111111),
         )
         comps = _flatten(view.to_components())
         self.assertEqual(comps[0]['type'], 17)
@@ -52,6 +53,8 @@ class GameViewLayout(unittest.TestCase):
         view = gamie.gameView(
             'https://store.epicgames.com/pl-PL/p/x', None, '222', 'Rated Game',
             1797523200, '159,96 zł', 'epic', '67%',
+            store_emoji=gamie.discord.PartialEmoji(name='epic', id=111111111111111111),
+            star_emoji=gamie.discord.PartialEmoji(name='star', id=333333333333333333),
         )
         comps = _flatten(view.to_components())
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]
@@ -74,6 +77,7 @@ class GameViewLayout(unittest.TestCase):
         view = gamie.gameView(
             'https://store.steampowered.com/app/1/', None, '222', 'Steam Game',
             1797523200, None, 'steam',
+            store_emoji=gamie.discord.PartialEmoji(name='steam', id=222222222222222222),
         )
         comps = _flatten(view.to_components())
         texts = [c.get('content', '') for c in comps if c.get('type') == 10]

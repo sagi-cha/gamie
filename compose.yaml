@@ -3,7 +3,7 @@ services:
     image: ghcr.io/sagi-cha/gamie:latest
     build: .
     volumes:
-      - ./config.json:/app/config.json:ro
+      - ./config.json:/app/config.json
     environment:
       - TZ=Europe/Warsaw
     restart: unless-stopped

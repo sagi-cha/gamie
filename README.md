@@ -25,10 +25,11 @@ Image: `ghcr.io/sagi-cha/gamie:latest` (published by CI on every push to
 | `Title Game` / `Title DLC` | fallback labels for SteamDB posts (Epic posts show the real game title) |
 | `Country` | Epic store country for prices (e.g. `PL` → PLN, `US` → USD, `DE` → EUR); default `PL` |
 | `Locale` | Epic locale for the promotions payload; default `pl-PL` (Polish) |
-| `Store Emojis` | application emoji IDs (`epic`/`steam`/`star`) shown on claim/rating buttons; omit for plain buttons |
+| `Store Emojis` | application emoji IDs (`epic`/`steam`/`star`) shown on claim/rating buttons; auto-created on first run when empty |
+| `Auto Create Emojis` | create missing `epic`/`steam`/`star` application emojis on startup and save their IDs to `config.json`; default `true` |
 | `Wayback Price Fallback` | if `true`, vaulted offers with no price get a best-effort USD list price from the Wayback Machine (slow, USD-only); default `false` |
 | `Steam Poll` / `Steam Locale` | poll Steam featured categories for 100%-off titles (usually empty; SteamDB feed stays primary). Locale e.g. `pl`/`en` |
-| `CheapShark Enrich` | if `true`, fill missing Epic prices (USD) and attach Steam-review ratings via CheapShark (free, keyless); default `false` |
+| `CheapShark Enrich` | fill missing Epic prices (converted to zł) and attach Steam-review ratings via CheapShark (free, keyless); default `true` |
 
 No `config.json` in the image — it is mounted at runtime.
 

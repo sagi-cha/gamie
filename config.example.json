@@ -8,13 +8,10 @@
   "Title DLC": "DLC",
   "Country": "PL",
   "Locale": "pl-PL",
-  "Store Emojis": {
-    "epic": "YOUR_EPIC_APPLICATION_EMOJI_ID",
-    "steam": "YOUR_STEAM_APPLICATION_EMOJI_ID",
-    "star": "YOUR_STAR_APPLICATION_EMOJI_ID"
-  },
+  "Store Emojis": {},
   "Wayback Price Fallback": false,
   "Steam Poll": true,
   "Steam Locale": "pl",
-  "CheapShark Enrich": false
+  "CheapShark Enrich": true,
+  "Auto Create Emojis": true
 }
